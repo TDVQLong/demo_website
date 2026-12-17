@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Calendar, FileText, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
+import { Calendar, Edit3, FileText, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import { api, formatDate, formatVnd, getErrorMessage, resolveAssetUrl } from '../../api/client';
-import type { Departure, Destination, TourListItem } from '../../types';
+import type { Departure, Destination, TourDetail, TourListItem } from '../../types';
+
+const EMPTY_FORM = {
+  destinationId: 1,
+  code: '',
+  title: '',
+  durationDays: 3,
+  durationNights: 2,
+  basePrice: 3500000,
+  departureLocation: 'Hà Nội',
+  transport: 'Máy bay + Xe du lịch',
+  summary: '',
+  isFeatured: false,
+  status: 'ACTIVE',
+};
 
 export function AdminToursPage() {
   const [tours, setTours] = useState<TourListItem[]>([]);
@@ -10,21 +24,10 @@ export function AdminToursPage() {
   const [departures, setDepartures] = useState<Departure[]>([]);
   const [notice, setNotice] = useState('');
 
-  // Create Tour form
+  // Create / Edit Tour form
   const [showTourForm, setShowTourForm] = useState(false);
-  const [tourForm, setTourForm] = useState({
-    destinationId: 1,
-    code: '',
-    title: '',
-    durationDays: 3,
-    durationNights: 2,
-    basePrice: 3500000,
-    departureLocation: 'Hà Nội',
-    transport: 'Máy bay + Xe du lịch',
-    summary: '',
-    isFeatured: false,
-    status: 'ACTIVE',
-  });
+  const [editingTourId, setEditingTourId] = useState<number | null>(null);
+  const [tourForm, setTourForm] = useState(EMPTY_FORM);
 
   // Create Departure form
   const [depForm, setDepForm] = useState({
@@ -56,19 +59,56 @@ export function AdminToursPage() {
     setDepartures(res.data);
   };
 
-  const handleCreateTour = async (e: React.FormEvent) => {
+  const openCreateForm = () => {
+    setEditingTourId(null);
+    setTourForm({ ...EMPTY_FORM, destinationId: destinations[0]?.id || 1 });
+    setShowTourForm(true);
+  };
+
+  const openEditForm = async (tourId: number) => {
+    try {
+      const res = await api.get<TourDetail>(`/tours/${tourId}`);
+      const t = res.data;
+      setEditingTourId(t.id);
+      setTourForm({
+        destinationId: t.destinationId,
+        code: t.code,
+        title: t.title,
+        durationDays: t.durationDays,
+        durationNights: t.durationNights,
+        basePrice: t.basePrice,
+        departureLocation: t.departureLocation,
+        transport: t.transport,
+        summary: t.summary || '',
+        isFeatured: t.isFeatured,
+        status: t.status,
+      });
+      setShowTourForm(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setNotice(getErrorMessage(err));
+    }
+  };
+
+  const handleSaveTour = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.post('/tours', {
-        ...tourForm,
-        itineraries: [
-          { dayNumber: 1, title: 'Ngày 1: Khởi hành & nhận phòng', description: 'Đón khách, di chuyển, tham quan điểm đầu tiên.' },
-          { dayNumber: tourForm.durationDays, title: `Ngày ${tourForm.durationDays}: Mua sắm & kết thúc tour`, description: 'Trả phòng, mua đặc sản, tiễn đoàn.' },
-        ],
-      });
+      if (editingTourId) {
+        await api.put(`/tours/${editingTourId}`, tourForm);
+        setNotice(`Đã cập nhật tour #${editingTourId} thành công!`);
+      } else {
+        await api.post('/tours', {
+          ...tourForm,
+          itineraries: [
+            { dayNumber: 1, title: 'Ngày 1: Khởi hành & nhận phòng', description: 'Đón khách, di chuyển, tham quan điểm đầu tiên.' },
+            { dayNumber: tourForm.durationDays, title: `Ngày ${tourForm.durationDays}: Mua sắm & kết thúc tour`, description: 'Trả phòng, mua đặc sản, tiễn đoàn.' },
+          ],
+        });
+        setNotice('Đã tạo tour mới thành công!');
+      }
       setShowTourForm(false);
-      setTourForm({ ...tourForm, code: '', title: '', summary: '' });
-      setNotice('Đã tạo tour mới thành công!');
+      setEditingTourId(null);
+      setTourForm({ ...EMPTY_FORM, destinationId: destinations[0]?.id || 1 });
       loadAll();
     } catch (err) {
       setNotice(getErrorMessage(err));
@@ -145,7 +185,7 @@ export function AdminToursPage() {
           <p className="text-sm text-slate-500">Tổng số {tours.length} tour trong hệ thống</p>
         </div>
         <button
-          onClick={() => setShowTourForm((v) => !v)}
+          onClick={openCreateForm}
           className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Thêm tour mới
@@ -155,7 +195,13 @@ export function AdminToursPage() {
       {notice && <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-sm font-medium">{notice}</div>}
 
       {showTourForm && (
-        <form onSubmit={handleCreateTour} className="bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form onSubmit={handleSaveTour} className="bg-white rounded-2xl border border-sky-200 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 shadow-sm">
+          <div className="md:col-span-3 flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 className="font-bold text-slate-900 text-base">
+              {editingTourId ? `Chỉnh sửa Tour #${editingTourId}` : 'Thêm Tour mới'}
+            </h2>
+          </div>
+
           <div>
             <label className="text-xs font-semibold text-slate-600 block mb-1">Mã tour *</label>
             <input required value={tourForm.code} onChange={(e) => setTourForm({ ...tourForm, code: e.target.value })} placeholder="VD: TOUR-QN01" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
@@ -184,13 +230,33 @@ export function AdminToursPage() {
               <input type="number" min={0} value={tourForm.durationNights} onChange={(e) => setTourForm({ ...tourForm, durationNights: Number(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Điểm khởi hành</label>
+            <input value={tourForm.departureLocation} onChange={(e) => setTourForm({ ...tourForm, departureLocation: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Phương tiện</label>
+            <input value={tourForm.transport} onChange={(e) => setTourForm({ ...tourForm, transport: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div className="flex items-center gap-4 pt-5">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={tourForm.isFeatured} onChange={(e) => setTourForm({ ...tourForm, isFeatured: e.target.checked })} />
+              Tour nổi bật
+            </label>
+            <select value={tourForm.status} onChange={(e) => setTourForm({ ...tourForm, status: e.target.value })} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="INACTIVE">INACTIVE</option>
+            </select>
+          </div>
           <div className="md:col-span-3">
             <label className="text-xs font-semibold text-slate-600 block mb-1">Mô tả ngắn</label>
             <textarea rows={2} value={tourForm.summary} onChange={(e) => setTourForm({ ...tourForm, summary: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div className="md:col-span-3 flex justify-end gap-2">
-            <button type="button" onClick={() => setShowTourForm(false)} className="px-4 py-2 rounded-xl bg-slate-100 text-sm font-medium">Hủy</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold">Lưu tour</button>
+            <button type="button" onClick={() => { setShowTourForm(false); setEditingTourId(null); }} className="px-4 py-2 rounded-xl bg-slate-100 text-sm font-medium">Hủy</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">
+              {editingTourId ? 'Cập nhật tour' : 'Lưu tour'}
+            </button>
           </div>
         </form>
       )}
@@ -213,7 +279,9 @@ export function AdminToursPage() {
               <tr key={t.id} className={selectedTourId === t.id ? 'bg-sky-50/60' : 'hover:bg-slate-50'}>
                 <td className="px-4 py-3">
                   <div className="font-bold text-slate-900">{t.title}</div>
-                  <div className="text-xs text-slate-500">{t.code} • {t.durationDays}N{t.durationNights}Đ</div>
+                  <div className="text-xs text-slate-500">
+                    {t.code} • {t.durationDays}N{t.durationNights}Đ • <span className={t.status === 'ACTIVE' ? 'text-emerald-600' : 'text-slate-400'}>{t.status}</span>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-slate-600">{t.destinationName}</td>
                 <td className="px-4 py-3 font-semibold text-sky-700">{formatVnd(t.basePrice)}</td>
@@ -233,7 +301,13 @@ export function AdminToursPage() {
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-right space-x-2">
+                <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                  <button
+                    onClick={() => openEditForm(t.id)}
+                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Sửa
+                  </button>
                   <button
                     onClick={() => loadDepartures(t.id)}
                     className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold inline-flex items-center gap-1"

@@ -13,8 +13,10 @@ import { LoginPage, RegisterPage } from './pages/customer/AuthPages';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminToursPage } from './pages/admin/AdminToursPage';
+import { AdminDestinationsPage } from './pages/admin/AdminDestinationsPage';
 import { AdminBookingsPage } from './pages/admin/AdminBookingsPage';
 import { AdminPromotionsPage, AdminUsersPage } from './pages/admin/AdminPromotionsUsersPage';
+import { AdminChatbotLogsPage } from './pages/admin/AdminChatbotLogsPage';
 
 export default function App() {
   return (
@@ -37,9 +39,11 @@ export default function App() {
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboardPage />} />
                 <Route path="tours" element={<AdminToursPage />} />
+                <Route path="destinations" element={<AdminDestinationsPage />} />
                 <Route path="bookings" element={<AdminBookingsPage />} />
                 <Route path="promotions" element={<AdminPromotionsPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
+                <Route path="chatbot" element={<AdminChatbotLogsPage />} />
               </Route>
             </Routes>
           </div>

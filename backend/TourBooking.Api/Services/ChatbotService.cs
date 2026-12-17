@@ -184,6 +184,7 @@ public class ChatbotService
         var today = DateTime.UtcNow.Date;
         var tours = await _db.Tours
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(t => t.Destination)
             .Include(t => t.Images)
             .Include(t => t.Departures)
@@ -574,5 +575,69 @@ public class ChatbotService
         list.Add("Kiểm tra số chỗ trống");
         list.Add("Làm mới tìm kiếm");
         return list.Take(4).ToList();
+    }
+
+    public async Task<ChatbotAdminStatsDto> GetAdminStatsAndLogsAsync(string? intent, string? keyword, int limit = 60)
+    {
+        var totalSessions = await _db.ChatSessions.CountAsync();
+        var userMsgsQuery = _db.ChatMessages.AsNoTracking().Where(m => m.Sender == "USER");
+        var totalUserMessages = await userMsgsQuery.CountAsync();
+
+        var intentStats = await userMsgsQuery
+            .GroupBy(m => m.DetectedIntent ?? "UNKNOWN")
+            .Select(g => new ChatIntentStatDto(g.Key, g.Count()))
+            .ToListAsync();
+        intentStats = intentStats.OrderByDescending(x => x.Count).ToList();
+
+        var allMessages = await _db.ChatMessages
+            .AsNoTracking()
+            .OrderByDescending(m => m.Id)
+            .Take(Math.Clamp(limit, 10, 200) * 2)
+            .ToListAsync();
+
+        var ordered = allMessages.OrderBy(m => m.Id).ToList();
+        var pairs = new List<ChatLogItemDto>();
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].Sender != "USER") continue;
+            var userMsg = ordered[i];
+            var botMsg = (i + 1 < ordered.Count && ordered[i + 1].Sender == "BOT" && ordered[i + 1].SessionId == userMsg.SessionId)
+                ? ordered[i + 1]
+                : null;
+
+            var recCount = 0;
+            if (!string.IsNullOrWhiteSpace(botMsg?.RecommendedTourIdsJson))
+            {
+                try
+                {
+                    recCount = JsonSerializer.Deserialize<List<int>>(botMsg.RecommendedTourIdsJson)?.Count ?? 0;
+                }
+                catch { }
+            }
+
+            pairs.Add(new ChatLogItemDto(
+                userMsg.Id,
+                userMsg.SessionId,
+                userMsg.Message,
+                botMsg?.Message ?? "",
+                userMsg.DetectedIntent,
+                userMsg.ExtractedEntitiesJson,
+                recCount,
+                userMsg.CreatedAt));
+        }
+
+        if (!string.IsNullOrWhiteSpace(intent))
+            pairs = pairs.Where(p => string.Equals(p.DetectedIntent, intent.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var kw = TextHelper.NormalizeSearch(keyword);
+            pairs = pairs.Where(p =>
+                TextHelper.NormalizeSearch(p.UserMessage).Contains(kw) ||
+                TextHelper.NormalizeSearch(p.BotReply).Contains(kw)).ToList();
+        }
+
+        var recent = pairs.OrderByDescending(p => p.Id).Take(Math.Clamp(limit, 10, 200)).ToList();
+        return new ChatbotAdminStatsDto(totalSessions, totalUserMessages, intentStats, recent);
     }
 }

@@ -150,6 +150,8 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+
 app.MapGet("/api/health", () => Results.Ok(new
 {
     status = "healthy",

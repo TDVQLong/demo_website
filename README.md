@@ -43,14 +43,20 @@ dotnet run --project backend/TourBooking.Api/TourBooking.Api.csproj
 
 ---
 
-## 3. Chạy bộ kiểm thử tự động (PI 3.4 & PI 4.2)
+## 3. Chạy bộ kiểm thử & Benchmark tự động (PI 3.4 & PI 4.2)
 Khi Backend đang chạy tại `http://localhost:5000`:
 ```powershell
+# Kiểm thử E2E toàn hệ thống (50 user, 50 file, VNPay, hủy & hoàn tiền, CSV)
+node scripts/test-e2e-flow.mjs
+
 # Kiểm thử chống đặt vượt chỗ khi 10 người đặt đồng thời vào lịch còn 5 chỗ
 node scripts/test-concurrency.mjs
 
 # Kiểm thử 35 câu hỏi mẫu Chatbot + đo thời gian phản hồi (< 2s)
 node scripts/test-chatbot-30.mjs
+
+# Chạy Benchmark tổng thể (Avg/P95/P99 latency, Concurrency 20x, Chatbot Accuracy) & xuất scripts/benchmark-report.md
+node scripts/run-benchmark.mjs
 ```
 
 ---

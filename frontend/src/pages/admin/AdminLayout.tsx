@@ -1,5 +1,5 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, Compass, Map, Tag, Ticket, Users } from 'lucide-react';
+import { BarChart3, Bot, Compass, Map, MapPin, Tag, Ticket, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function AdminLayout() {
@@ -12,9 +12,11 @@ export function AdminLayout() {
   const navItems = [
     { to: '/admin', label: 'Thống kê báo cáo', icon: BarChart3, exact: true },
     { to: '/admin/tours', label: 'Tour & Lịch khởi hành', icon: Map },
+    { to: '/admin/destinations', label: 'Điểm đến', icon: MapPin },
     { to: '/admin/bookings', label: 'Đơn đặt tour & Hoàn tiền', icon: Ticket },
     { to: '/admin/promotions', label: 'Khuyến mãi', icon: Tag },
     { to: '/admin/users', label: 'Khách hàng & Phân quyền', icon: Users },
+    { to: '/admin/chatbot', label: 'Nhật ký Chatbot', icon: Bot },
   ];
 
   return (

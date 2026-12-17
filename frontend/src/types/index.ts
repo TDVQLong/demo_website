@@ -219,3 +219,21 @@ export interface ChatResponse {
   recommendedTours: ChatbotTourCard[];
   quickReplies: string[];
 }
+
+export interface ChatLogItem {
+  id: number;
+  sessionId: string;
+  userMessage: string;
+  botReply: string;
+  detectedIntent?: string | null;
+  extractedEntitiesJson?: string | null;
+  recommendedCount: number;
+  createdAt: string;
+}
+
+export interface ChatbotAdminStats {
+  totalSessions: number;
+  totalUserMessages: number;
+  intentStats: { intent: string; count: number }[];
+  recentLogs: ChatLogItem[];
+}

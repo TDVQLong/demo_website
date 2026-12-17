@@ -185,4 +185,9 @@ public class ChatbotController : ControllerBase
         if (int.TryParse(claim, out var uid)) userId = uid;
         return Ok(await _chatbot.ProcessMessageAsync(req, userId));
     }
+
+    [Authorize(Roles = "ADMIN")]
+    [HttpGet("admin/logs")]
+    public async Task<ActionResult<ChatbotAdminStatsDto>> GetAdminLogs([FromQuery] string? intent, [FromQuery] string? keyword, [FromQuery] int limit = 60)
+        => Ok(await _chatbot.GetAdminStatsAndLogsAsync(intent, keyword, limit));
 }

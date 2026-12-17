@@ -344,3 +344,23 @@ public record ChatResponse(
     List<ChatbotTourCardDto> RecommendedTours,
     List<string> QuickReplies
 );
+
+public record ChatLogItemDto(
+    int Id,
+    string SessionId,
+    string UserMessage,
+    string BotReply,
+    string? DetectedIntent,
+    string? ExtractedEntitiesJson,
+    int RecommendedCount,
+    DateTime CreatedAt
+);
+
+public record ChatIntentStatDto(string Intent, int Count);
+
+public record ChatbotAdminStatsDto(
+    int TotalSessions,
+    int TotalUserMessages,
+    List<ChatIntentStatDto> IntentStats,
+    List<ChatLogItemDto> RecentLogs
+);

@@ -430,6 +430,7 @@ public class BookingService
     private IQueryable<Booking> BaseBookingQuery() =>
         _db.Bookings
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(b => b.User)
             .Include(b => b.Payments)
             .Include(b => b.Departure)

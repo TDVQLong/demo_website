@@ -99,6 +99,7 @@ public class TourService
         var today = DateTime.UtcNow.Date;
         var query = _db.Tours
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(t => t.Destination)
             .Include(t => t.Images)
             .Include(t => t.Departures)
@@ -195,6 +196,7 @@ public class TourService
     {
         IQueryable<Tour> query = _db.Tours
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(t => t.Destination)
             .Include(t => t.Images)
             .Include(t => t.Itineraries)
