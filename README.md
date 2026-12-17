@@ -63,3 +63,10 @@ node scripts/run-benchmark.mjs
 
 ## 4. Hướng dẫn triển khai IIS + Vercel (PI 4.1)
 Xem chi tiết từng bước cấu hình IIS bảo mật và deploy Vercel tại [deploy/DEPLOYMENT_GUIDE.md](deploy/DEPLOYMENT_GUIDE.md).
+
+## 5. Tài liệu Phân tích, Thiết kế & Ôn tập Bảo vệ (`docs/`)
+- [docs/README.md](docs/README.md) — Mục lục ánh xạ đủ 12 PI (CLO 1 → CLO 4)
+- [docs/01-phan-tich-yeu-cau.md](docs/01-phan-tich-yeu-cau.md) — Khảo sát, sơ đồ BPMN, FR/NFR, 8 Use Case & Đặc tả
+- [docs/02-thiet-ke-he-thong.md](docs/02-thiet-ke-he-thong.md) — Sơ đồ lớp, ERD 12 bảng, Kiến trúc SOA UML, 3 Sequence Diagrams & đặc tả Figma
+- [docs/03-bo-20-cau-hoi-bao-ve.md](docs/03-bo-20-cau-hoi-bao-ve.md) — 20 câu hỏi – đáp phản biện hội đồng bám sát từng file code
+- [scripts/benchmark-report.md](scripts/benchmark-report.md) — Báo cáo số liệu Benchmark thực tế (API Latency, Concurrency, Chatbot Accuracy)
